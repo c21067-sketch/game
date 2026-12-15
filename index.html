@@ -1552,7 +1552,7 @@ function render(){
  obX.setTransform(1,0,0,1,0,0);obX.clearRect(0,0,obB.width,obB.height);obX.setTransform(c.getTransform());
  for(const o of obs)if(!o.dead)drawObs(obX,o);
  c.save();c.setTransform(1,0,0,1,0,0);
- c.filter=`drop-shadow(0 0 ${1.6*K}px rgba(255,255,255,.95)) drop-shadow(0 0 ${2.4*K}px rgba(255,60,90,.9)) drop-shadow(0 0 ${9*K}px rgba(0,0,8,.95))`;
+ c.filter=`drop-shadow(0 0 ${2.2*K}px rgba(255,255,255,1)) drop-shadow(0 0 ${3.2*K}px rgba(255,50,80,1)) drop-shadow(0 0 ${11*K}px rgba(0,0,8,1))`;
  c.drawImage(obB,0,0);c.filter='none';c.restore();
  drawPlayer(c);
  drawParts(c);
