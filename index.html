@@ -627,6 +627,7 @@ const AU={ctx:null,master:null,sfx:null,mus:null,nbuf:null,next:0,step:0,
 const stage=$('stage'),cv=$('cv'),ctx=cv.getContext('2d');
 let K=1,ROT=false,OX=0,OY=0,SC=1;
 const bgB=document.createElement('canvas'),bgX=bgB.getContext('2d');
+const obB=document.createElement('canvas'),obX=obB.getContext('2d'); /* 장애물 전용 레이어(테두리·어두운 후광으로 배경과 구분) */
 function resize(){
  const iw=innerWidth,ih=innerHeight;ROT=ih>iw;
  const lw=ROT?ih:iw,lh=ROT?iw:ih;
@@ -1051,7 +1052,7 @@ function update(dt){
  const demo=S.mode!=='play',A=S.agent,M=demo?MD:S.M;
  // speed
  const mult=1+.95*(1-Math.exp(-S.dist/1700));
- let target=demo?BASE*.85:BASE*mult*M.speed*(S.od.on?1.3:1)*(S.dash>0?1.7:1)*(S.slowT>0?.55:1);
+ let target=demo?BASE*.85:BASE*mult*M.speed*(S.od.on?1.3:1)*(S.dash>0?1.7:1)*(S.slowT>0?.55:1)*(P.on&&P.slide?.9:1); /* 슬라이딩 중엔 10% 느리게: 계속 미끄러지는 게 이득이 되지 않도록 */
  if(P.dead)target=0;
  S.speed=lerp(S.speed,target,1-Math.exp(-dt*(P.dead?2.6:S.dash>0?4:2.2)));
  const dx=S.speed*dt;S.camX+=dx;
@@ -1072,7 +1073,7 @@ function update(dt){
  S.gS=lerp(S.gS,S.giant>0?1.85:1,1-Math.exp(-dt*8));
  if(S.mode==='play'&&!P.dead){
   if(S.od.on){S.od.t-=dt;S.od.v=clamp(S.od.t/S.od.max,0,1);if(S.od.t<=0){S.od.on=false;S.od.v=0;P.inv=Math.max(P.inv,1.3);AU.odEnd()}}
-  else{const drain=(2.6+Math.min(2.8,S.dist/1700))*M.drain*(S.energy<25?M.lowDrain:1);S.energy-=drain*dt}
+  else{const drain=(2.8+3.6*(1-Math.exp(-S.dist/2800))+Math.max(0,S.dist-5000)/6000)*M.drain*(S.energy<25?M.lowDrain:1);S.energy-=drain*dt}
   if(M.regen)heal(M.regen*dt);
   if(S.energy<=0){S.energy=0;die()}
   updAbilities(dt);
@@ -1103,7 +1104,7 @@ function update(dt){
  }
  if(P.spin>0)P.spin=Math.max(0,P.spin-dt*3.1);
  if(P.on&&!P.slide)P.phase+=dt*(8.2+S.speed/BASE*5.2);
- if(P.on&&!P.dead){if(P.slide){if(Math.random()<dt*70)spark(PX+rnd(-30,10),G,1,Math.random()<.5?'#ffd08a':'#ff9a4a',{a:Math.PI*1.12,sp:.35,v0:160,v1:420,l1:.4})}
+ if(P.on&&!P.dead){if(P.slide){if(Math.random()<dt*28)spark(PX+rnd(-30,10),G,1,Math.random()<.5?'#ffd08a':'#ff9a4a',{a:Math.PI*1.12,sp:.35,v0:70,v1:200,l1:.3})}
   else if(Math.sin(P.phase)>.96&&Math.random()<.6)spark(PX-8,G,2,'#ffc070',{a:Math.PI*1.2,sp:.4,v0:80,v1:260,l1:.3})}
  const trail=(S.od.on||S.dash>0)&&!P.dead;
  if(trail){if(Math.random()<dt*50)parts.push({x:PX+rnd(-20,10),y:P.y-rnd(5,100),vx:-rnd(100,300),vy:rnd(-30,30),g:0,life:0,max:.45,col:S.dash>0?(Math.random()<.5?'#ff7a40':'#ffd040'):(Math.random()<.5?'#ff5fc8':'#5fe9ff'),s:3.5,w:false,sq:true});
@@ -1547,7 +1548,12 @@ function render(){
  for(const p of plats)drawPlat(c,p);
  drawOD_bridge(c);
  drawItems(c);
- for(const o of obs)if(!o.dead)drawObs(c,o);
+ if(obB.width!==cv.width||obB.height!==cv.height){obB.width=cv.width;obB.height=cv.height}
+ obX.setTransform(1,0,0,1,0,0);obX.clearRect(0,0,obB.width,obB.height);obX.setTransform(c.getTransform());
+ for(const o of obs)if(!o.dead)drawObs(obX,o);
+ c.save();c.setTransform(1,0,0,1,0,0);
+ c.filter=`drop-shadow(0 0 ${1.6*K}px rgba(255,255,255,.95)) drop-shadow(0 0 ${2.4*K}px rgba(255,60,90,.9)) drop-shadow(0 0 ${9*K}px rgba(0,0,8,.95))`;
+ c.drawImage(obB,0,0);c.filter='none';c.restore();
  drawPlayer(c);
  drawParts(c);
  c.restore();
